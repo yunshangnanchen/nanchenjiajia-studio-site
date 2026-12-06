@@ -49,4 +49,77 @@
   function onChange() { if (!mq.matches) close(); }
   if (mq.addEventListener) mq.addEventListener('change', onChange);
   else if (mq.addListener) mq.addListener(onChange);
+
+  // 顶部 1px 极简滚动进度细线（纯 transform scaleX，零回流）
+  var prog = document.createElement('span');
+  prog.className = 'nav-progress';
+  prog.setAttribute('aria-hidden', 'true');
+  nav.appendChild(prog);
+
+  var backTop = document.getElementById('backTop');
+  if (backTop) {
+    backTop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  var pTicking = false;
+  function updateProgress() {
+    pTicking = false;
+    var docEl = document.documentElement;
+    var sy = window.scrollY || docEl.scrollTop || 0;
+    var max = (docEl.scrollHeight || document.body.scrollHeight) - window.innerHeight;
+    if (backTop) {
+      backTop.classList.toggle('is-shown', sy > 420);
+    }
+    if (max <= 8) {
+      prog.style.opacity = '0';
+      prog.style.transform = 'scaleX(0)';
+      return;
+    }
+    var p = Math.min(1, Math.max(0, sy / max));
+    prog.style.opacity = p > 0.003 ? '1' : '0';
+    prog.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+  }
+
+  window.addEventListener('scroll', function () {
+    if (!pTicking) {
+      pTicking = true;
+      requestAnimationFrame(updateProgress);
+    }
+  }, { passive: true });
+  window.addEventListener('resize', updateProgress, { passive: true });
+  window.addEventListener('load', updateProgress);
+  updateProgress();
+
+  // 供 PJAX 切换页面时同步导航栏品牌链接、菜单激活态与进度条（不破坏常驻的 .bgm-toggle）
+  window.NCJNav = {
+    updateProgress: updateProgress,
+    close: close,
+    sync: function (targetDoc) {
+      close();
+      if (!targetDoc) return;
+
+      var curBrand = nav.querySelector('.brand');
+      var nextBrand = targetDoc.querySelector('.navbar .brand');
+      if (curBrand && nextBrand) {
+        curBrand.setAttribute('href', nextBrand.getAttribute('href') || '#top');
+        if (nextBrand.getAttribute('aria-label')) {
+          curBrand.setAttribute('aria-label', nextBrand.getAttribute('aria-label'));
+        }
+      }
+
+      var curLinks = menu.querySelectorAll('a');
+      var nextLinks = targetDoc.querySelectorAll('#siteMenu a');
+      for (var i = 0; i < curLinks.length && i < nextLinks.length; i++) {
+        curLinks[i].setAttribute('href', nextLinks[i].getAttribute('href') || '#');
+        curLinks[i].className = nextLinks[i].className || '';
+      }
+
+      if (window.NCJBgmUI && window.NCJBgmUI.place) {
+        window.NCJBgmUI.place();
+      }
+      updateProgress();
+    }
+  };
 })();
