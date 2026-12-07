@@ -1,7 +1,7 @@
 /* ============================================================
    全站漂浮粒子：白色微光点从下往上缓缓浮起
    · 固定在窗口上（不随页面滚动），黑底处最清晰，不拦截点击
-   · 桌面端指针经过时产生柔和微风散逸，滚动时叠加细腻纵向惯性漂移
+   · 桌面端指针经过时产生柔和微风散逸；粒子只按自身速度自然上浮，不跟随页面滚动位移
    · 遵循 prefers-reduced-motion，标签页切到后台自动停帧省电
    ============================================================ */
 (function () {
@@ -24,10 +24,8 @@
   const MAX_N   = 190;     // 最多粒子数
   const SPEED   = 0.34;    // 上浮速度倍率（越大越快）
 
-  // 交互微风与滚动惯性状态
+  // 交互微风状态
   const ptr = { x: -9999, y: -9999, vx: 0, vy: 0, on: false };
-  let lastScrollY = window.scrollY || 0;
-  let scrollBoost = 0;
 
   if (!reduce && fine) {
     window.addEventListener('pointermove', function (e) {
@@ -47,15 +45,6 @@
       ptr.vx = 0;
       ptr.vy = 0;
     }, sigOpt);
-  }
-
-  if (!reduce) {
-    window.addEventListener('scroll', function () {
-      const sy = window.scrollY || document.documentElement.scrollTop || 0;
-      const dy = sy - lastScrollY;
-      lastScrollY = sy;
-      scrollBoost = Math.max(-2.6, Math.min(2.6, scrollBoost - dy * 0.018));
-    }, sigPassive);
   }
 
   function resize() {
@@ -93,9 +82,6 @@
 
     const R = 120 * dpr;
     const R2 = R * R;
-    const sb = scrollBoost * dpr;
-    scrollBoost *= 0.88;
-    if (Math.abs(scrollBoost) < 0.004) scrollBoost = 0;
     ptr.vx *= 0.8;
     ptr.vy *= 0.8;
 
@@ -119,7 +105,7 @@
       p.by *= 0.92;
 
       p.x += p.vx + p.bx;
-      p.y += p.vy + p.by + sb * p.d;
+      p.y += p.vy + p.by;
       p.pa += p.ps;
 
       if (p.y < -18 * dpr) { dots[i] = makeDot(true, false); continue; }

@@ -56,22 +56,12 @@
   prog.setAttribute('aria-hidden', 'true');
   nav.appendChild(prog);
 
-  var backTop = document.getElementById('backTop');
-  if (backTop) {
-    backTop.addEventListener('click', function () {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  }
-
   var pTicking = false;
   function updateProgress() {
     pTicking = false;
     var docEl = document.documentElement;
     var sy = window.scrollY || docEl.scrollTop || 0;
     var max = (docEl.scrollHeight || document.body.scrollHeight) - window.innerHeight;
-    if (backTop) {
-      backTop.classList.toggle('is-shown', sy > 420);
-    }
     if (max <= 8) {
       prog.style.opacity = '0';
       prog.style.transform = 'scaleX(0)';

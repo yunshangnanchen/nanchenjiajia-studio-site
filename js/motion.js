@@ -74,7 +74,7 @@
       if (el.closest('.work-lb-close, .work-lb-nav')) return { mode: 'link', label: '' };
       if (el.closest('.work, .arc-gal-item')) return { mode: 'media', label: 'VIEW' };
       if (el.closest('.track[data-play]')) return { mode: 'media', label: 'PLAY' };
-      if (el.closest('.gh-repo, .hi-card')) return { mode: 'media', label: 'OPEN' };
+      if (el.closest('.gh-repo')) return { mode: 'media', label: 'OPEN' };
       if (el.closest('a, button, .soundbar, [role="button"], [role="tab"]')) {
         return { mode: 'link', label: '' };
       }
@@ -162,19 +162,17 @@
       bindMagnetic('.bgm-toggle', 4);
       bindMagnetic('.works-shuffle', 4);
       bindMagnetic('.arc-soc', 4.5, 'svg');
-      bindMagnetic('.ps-bar', 3.5);
       bindMagnetic('.gs-bar', 3.5);
-      bindMagnetic('.back-top', 5);
     }
 
     initMagnetics();
-    // 动态注入的按钮（如 bgm-toggle / ps-bar / gs-bar）在下一帧补挂
+    // 动态注入的按钮（如 bgm-toggle / gs-bar）在下一帧补挂
     setTimeout(initMagnetics, 350);
   }
 
   /* ---------- 4. 暗面卡片单色追光质感（事件委托，支持动态重建的 .gh-repo） ---------- */
   if (FINE_POINTER) {
-    var SPOT_SEL = '.gh-repo, .gh-graph-wrap, .about-avatar, .hi-card';
+    var SPOT_SEL = '.gh-repo, .gh-graph-wrap, .about-avatar';
     doc.addEventListener('pointermove', function (e) {
       if (e.pointerType && e.pointerType !== 'mouse') return;
       var card = e.target && e.target.closest ? e.target.closest(SPOT_SEL) : null;
@@ -243,19 +241,6 @@
             onEnter: function () { head.classList.add('is-revealed'); }
           }
         });
-    });
-
-    doc.querySelectorAll('.home-index').forEach(function (idxEl) {
-      if (idxEl.dataset.revealBound) return;
-      idxEl.dataset.revealBound = '1';
-      var cards = idxEl.querySelectorAll('.hi-card');
-      if (!cards.length) return;
-      gsap.set(cards, { y: 18, autoAlpha: 0 });
-      gsap.to(cards, {
-        y: 0, autoAlpha: 1, duration: 0.65, ease: 'power3.out', stagger: 0.09,
-        clearProps: 'transform',
-        scrollTrigger: { trigger: idxEl, start: 'top 90%', once: true }
-      });
     });
 
     doc.querySelectorAll('.footer--links').forEach(function (foot) {

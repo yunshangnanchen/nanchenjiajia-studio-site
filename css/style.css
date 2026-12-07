@@ -747,7 +747,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   border-color: rgba(255, 255, 255, 0.85);
 }
 
-/* ---- 代码风格的「关于我」：带极简文件名顶栏 + 轮播进度细线 ---- */
+/* ---- 代码风格的「关于我」：纯代码行，无顶栏无进度线 ---- */
 .code-block {
   font-family: var(--font-mono);
   font-size: 15px;
@@ -757,190 +757,8 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   display: flex;
   flex-direction: column;
 }
-.code-head {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 0 9px 10px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 10px;
-  letter-spacing: 1.8px;
-  color: rgba(255, 255, 255, 0.56);
-}
-.code-file {
-  color: rgba(255, 255, 255, 0.82);
-}
-.code-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-}
-.code-lang {
-  padding: 1px 6px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  font-size: 9px;
-  letter-spacing: 2px;
-  color: rgba(255, 255, 255, 0.62);
-}
-.code-idx {
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.42);
-}
-.code-timer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 1px;
-  overflow: hidden;
-}
-.code-timer i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: rgba(255, 255, 255, 0.78);
-  transform: scaleX(0);
-  transform-origin: left center;
-}
-
-/* ---- 首页底部三栏站内策展目录 ---- */
-.home-index {
-  width: 100%;
-  max-width: 906px;
-  margin-top: 22px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-.hi-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 18px 20px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(11, 11, 11, 0.72);
-  text-decoration: none;
-  color: inherit;
-  overflow: hidden;
-  transition: border-color 0.3s ease, background-color 0.3s ease,
-              transform 0.38s cubic-bezier(.16, 1, .3, 1);
-}
-.hi-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(240px circle at var(--sx, 50%) var(--sy, 50%),
-              rgba(255, 255, 255, 0.08), transparent 64%);
-  transition: opacity 0.32s ease;
-}
-.hi-card:hover {
-  border-color: rgba(255, 255, 255, 0.42);
-  background: rgba(18, 18, 18, 0.88);
-  transform: translateY(-3px);
-}
-.hi-card:hover::after { opacity: 1; }
-.hi-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 4px;
-}
-.hi-no {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 2.4px;
-  color: rgba(255, 255, 255, 0.38);
-}
-.hi-arrow {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.36);
-  transition: color 0.24s ease, transform 0.28s cubic-bezier(.16, 1, .3, 1);
-}
-.hi-card:hover .hi-arrow {
-  color: var(--white);
-  transform: translate(2px, -2px);
-}
-.hi-name {
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 4px;
-  color: var(--white);
-}
-.hi-desc {
-  font-size: 11px;
-  letter-spacing: 0.6px;
-  color: rgba(255, 255, 255, 0.48);
-}
 @media (max-width: 720px) {
-  .home-index { grid-template-columns: 1fr; gap: 12px; }
   .sec-kicker-bar { margin-bottom: 6px; }
-}
-
-/* ---- 两位成员切换器：两个横杠，居中排布在头像+介绍的正下方 ---- */
-.people-switch {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  user-select: none;
-}
-.people-switch .ps-bar {
-  position: relative;
-  width: 34px;
-  height: 22px;             /* 扩大点击命中区，视觉横杠只有 2px */
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.people-switch .ps-bar::before {
-  content: '';
-  position: absolute;
-  left: 0; right: 0;
-  top: 50%;
-  height: 2px;
-  margin-top: -1px;
-  background: rgba(255, 255, 255, 0.24);
-  transition: background-color .28s ease, box-shadow .28s ease;
-}
-.people-switch .ps-bar:hover::before { background: rgba(255, 255, 255, 0.5); }
-.people-switch .ps-bar:focus-visible { outline: none; }
-.people-switch .ps-bar:focus-visible::before {
-  background: rgba(255, 255, 255, 0.55);
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18);
-}
-/* 当前激活的横杠：变白 + 微微发光；悬浮/聚焦时上方淡出成员名 */
-.people-switch .ps-bar.is-on::before {
-  background: var(--white);
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
-}
-.people-switch .ps-bar[data-label]::after {
-  content: attr(data-label);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translate(-50%, 3px);
-  font-size: 9px;
-  letter-spacing: 2px;
-  color: rgba(255, 255, 255, 0.72);
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.22s ease, transform 0.22s ease;
-}
-.people-switch .ps-bar[data-label]:hover::after,
-.people-switch .ps-bar[data-label]:focus-visible::after {
-  opacity: 1;
-  transform: translate(-50%, 0);
 }
 
 .code-body {
@@ -3089,7 +2907,6 @@ body.lb-on { overflow: hidden; }
 /* 2) 磁吸微回弹（使用独立 translate 属性，绝不覆盖 transform / GSAP FLIP） */
 .bgm-toggle,
 .works-shuffle,
-.ps-bar,
 .gs-bar,
 .work-lb-close,
 .work-lb-nav,
@@ -3170,51 +2987,6 @@ body.lb-on { overflow: hidden; }
 @keyframes lbSlidePrev {
   from { opacity: 0.45; transform: translateX(-22px) scale(0.985); }
   to   { opacity: 1;    transform: none; }
-}
-
-/* 6) 右下角极简磁吸回顶按钮 */
-.back-top {
-  position: fixed;
-  right: 26px;
-  bottom: 26px;
-  z-index: 90;
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.20);
-  background: rgba(6, 6, 6, 0.84);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  color: rgba(255, 255, 255, 0.78);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(12px);
-  translate: var(--mx, 0px) var(--my, 0px);
-  transition: opacity 0.28s ease, visibility 0.28s ease,
-              transform 0.34s cubic-bezier(.16, 1, .3, 1),
-              translate 0.44s cubic-bezier(.16, 1, .3, 1),
-              color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
-}
-.back-top.is-shown {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-.back-top:hover,
-.back-top:focus-visible {
-  color: var(--black);
-  background: var(--white);
-  border-color: var(--white);
-}
-@media (max-width: 560px) {
-  .back-top { right: 16px; bottom: 18px; width: 36px; height: 36px; font-size: 13px; }
 }
 
 /* 7) 尊重系统「减弱动态效果」 */

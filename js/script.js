@@ -684,24 +684,9 @@ const homeCleanups = [];
       .to(avScan,  { opacity: 0, duration: 0.4 }, TOTAL - 0.2);
   }
 
-  const codeFileEl = doc.getElementById('codeFile');
-  const codeLangEl = doc.getElementById('codeLang');
-  const codeIdxEl  = doc.getElementById('codeIdx');
-  const codeTimerFill = doc.getElementById('codeTimerFill');
-  let timerBarTween = null;
-
-  function syncCodeChrome(person, idx) {
-    if (codeFileEl) codeFileEl.textContent = person.file || 'member.txt';
-    if (codeLangEl) codeLangEl.textContent = person.langLabel || '';
-    if (codeIdxEl)  codeIdxEl.textContent  = '0' + (idx + 1) + ' / 0' + PEOPLE.length;
-    if (timerBarTween) { timerBarTween.kill(); timerBarTween = null; }
-    if (codeTimerFill) gsap.set(codeTimerFill, { scaleX: 0 });
-  }
-
   /* 渲染某位成员的完整代码块（.code-body 清空重建） */
   function renderPerson(person) {
     if (!codeBodyEl) return;
-    syncCodeChrome(person, PEOPLE.indexOf(person));
     codeBodyEl.innerHTML = '';
     const lines = [];
     person.lines.forEach(function (raw, i) {
@@ -765,7 +750,6 @@ const homeCleanups = [];
     renderPerson(person);
     setAvatar(person.avatar);
     if (codeBlock) gsap.set(codeBlock, { autoAlpha: 1 });
-    updateSwitch();
 
     const lines = currentLines;
     let li = 0;
@@ -773,9 +757,6 @@ const homeCleanups = [];
       if (token !== typeToken) return;      // 已被新的打印取代，立刻停
       if (li >= lines.length) {
         playBell();                          // 全部打完，响一声回车铃（叮咚）
-        if (autoAdvance && codeTimerFill && window.gsap) {
-          timerBarTween = gsap.fromTo(codeTimerFill, { scaleX: 0 }, { scaleX: 1, duration: 1.5, ease: 'none' });
-        }
         timer = setTimeout(function () {
           if (token !== typeToken) return;
           if (!autoAdvance) return;          // 用户手动切过 → 停在这位，不再自动轮播
@@ -807,54 +788,7 @@ const homeCleanups = [];
     typeLine();
   }
 
-  /* ---------- 三位成员切换器：多个横杠，点击切换（并停止自动轮播） ---------- */
-  const switchEl = doc.getElementById('peopleSwitch');
-  if (switchEl) {
-    PEOPLE.forEach(function (p, i) {
-      const b = doc.createElement('button');
-      b.type = 'button';
-      b.className = 'ps-bar';
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', 'false');
-      b.setAttribute('aria-label', '切换至 ' + p.name);
-      b.setAttribute('data-label', p.name);
-      b.addEventListener('click', function () { switchTo(i); });
-      switchEl.appendChild(b);
-    });
-    switchEl.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        switchTo((personIdx + 1) % PEOPLE.length);
-        if (switchEl.children[personIdx]) switchEl.children[personIdx].focus();
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        switchTo((personIdx - 1 + PEOPLE.length) % PEOPLE.length);
-        if (switchEl.children[personIdx]) switchEl.children[personIdx].focus();
-      }
-    });
-  }
-  function updateSwitch() {
-    if (!switchEl) return;
-    Array.prototype.forEach.call(switchEl.children, function (b, i) {
-      const on = i === personIdx;
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-  }
-  function switchTo(i) {
-    const changed = (i !== personIdx);
-    personIdx = i;
-    autoAdvance = false;                    // 无论点哪个，都停止自动轮播（点当前人也停住）
-    if (timer) { clearTimeout(timer); timer = null; }
-    if (timerBarTween) { timerBarTween.kill(); timerBarTween = null; }
-    if (codeTimerFill) gsap.set(codeTimerFill, { scaleX: 0 });
-    if (changed && typed) {
-      typePerson();                         // 切到不同成员才重新打印
-    } else {
-      updateSwitch();                       // 点当前人 / 尚未开始打字：只刷新高亮
-    }
-  }
-  updateSwitch();
+  /* 成员切换器（横杠）已移除：三位成员按打字完成后的节奏自动轮播 */
 
   function runTypewriter() {
     if (typed) return;
@@ -894,8 +828,6 @@ const homeCleanups = [];
     typeToken++;
     avatarGen++;
     if (timer) { clearTimeout(timer); timer = null; }
-    if (timerBarTween) { timerBarTween.kill(); timerBarTween = null; }
-    if (codeTimerFill) gsap.set(codeTimerFill, { scaleX: 0 });
     if (printTl) { printTl.kill(); printTl = null; }
     aboutTL.kill();
   });
