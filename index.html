@@ -45,7 +45,7 @@
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/plus-jakarta-sans-400.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/ibm-plex-mono-400.woff2" crossorigin />
   <link rel="preload" as="image" type="image/jpeg" href="assets/hero.jpeg" />
-  <link rel="stylesheet" href="css/style.css?v=129" />
+  <link rel="stylesheet" href="css/style.css?v=133" />
   <script>
     try {
       document.documentElement.classList.add('js-on');
@@ -56,6 +56,8 @@
   </script>
 </head>
 <body>
+
+  <a class="skip-link" href="#mainContent">跳到主要内容</a>
 
   <!-- 全站静态胶片纸墨微纹理（零网络、零耗电） -->
   <div class="grain-overlay" aria-hidden="true"></div>
@@ -70,7 +72,7 @@
       <img src="assets/logo.svg" alt="DEVCL Logo" />
     </a>
     <nav class="menu" id="siteMenu">
-      <a href="#top" class="active"><span>HOME</span></a>
+      <a href="#top" class="active" aria-current="page"><span>HOME</span></a>
       <a href="studio.html"><span>STUDIO</span></a>
       <a href="github.html"><span>GITHUB</span></a>
       <a href="archive.html"><span>ARCHIVE</span></a>
@@ -104,20 +106,25 @@
             <img class="hero-img" id="heroImg" src="assets/hero.jpeg" data-ncj-asset="root:hero.jpeg" alt="DEVCL 主页插画" fetchpriority="high" decoding="async" />
           </picture>
           <div class="hero-vignette" aria-hidden="true"></div>
+          <div class="hero-edition" aria-hidden="true">
+            <span>VOL. 01 <i></i> MONOCHROME JOURNAL</span>
+            <span>EST. 2026 <i></i> DEVCL STUDIO</span>
+          </div>
           <div class="hero-caption">
             <p class="caption-line">“记忆决定意识，亦或是意识存在记忆”</p>
           </div>
         </div>
         <div class="scroll-hint" id="scrollHint">
           <span class="arrow">↓</span>
-          <span>向下滚动</span>
+          <span>SCROLL / 向下滚动</span>
         </div>
       </div>
     </section>
 
     <!-- 下滑出的内容：关于 DEVCL 成员 + 站内导览 -->
-    <main class="content">
+    <main class="content" id="mainContent" tabindex="-1">
       <section class="about panel" id="about">
+        <span class="section-ghost" aria-hidden="true">02</span>
         <div class="sec-kicker-bar">
           <span class="sec-kicker">SECTION 02 &nbsp;/&nbsp; CORE MEMBERS</span>
           <span class="sec-kicker-tag">DEVCL TEAM</span>
@@ -162,10 +169,10 @@
   <script defer src="js/typewriter-sfx.js?v=1"></script>
   <script defer src="js/audio-engine.js?v=3"></script>
   <script defer src="js/transition.js?v=6"></script>
-  <script defer src="js/nav.js?v=5"></script>
+  <script defer src="js/nav.js?v=6"></script>
   <script defer src="js/bgm.js?v=12"></script>
   <script defer src="js/particles.js?v=5"></script>
-  <script defer src="js/script.js?v=63"></script>
+  <script defer src="js/script.js?v=64"></script>
   <script defer src="js/motion.js?v=6"></script>
 </body>
 </html>
