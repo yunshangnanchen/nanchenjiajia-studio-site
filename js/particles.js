@@ -1,7 +1,11 @@
 /* ============================================================
    全站漂浮粒子：白色微光点从下往上缓缓浮起
    · 固定在窗口上（不随页面滚动），黑底处最清晰，不拦截点击
-   · 桌面端指针经过时产生柔和微风散逸；粒子只按自身速度自然上浮，不跟随页面滚动位移
+   · 纯环境动效：只按自身速度自然上浮，不响应鼠标、不跟随页面滚动
+   · 开场界面（#introParticles）与全站背景（#bgParticles）共用同一批粒子
+     （同一份数据、同一帧绘制），开场淡出时上下两层完全重合 → 无缝衔接
+   · 首次进入站点时整批粒子藏在底边以下，整体缓缓升入画面（同一次浏览会话只放一次）；
+     之后进入 / 切换页面直接稳态铺满，只有从底边重生的粒子向上升起
    · 遵循 prefers-reduced-motion，标签页切到后台自动停帧省电
    ============================================================ */
 (function () {
@@ -11,130 +15,132 @@
 
   const signal = ctx && ctx.signal;
   const sigOpt = signal ? { signal: signal } : undefined;
-  const sigPassive = signal ? { passive: true, signal: signal } : { passive: true };
-  const ctx2d = cvs.getContext('2d');
-  const ctxCanvas = ctx2d;
+  const ctxCanvas = cvs.getContext('2d');
   const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const fine = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
   let W = 0, H = 0, dpr = 1, dots = [], raf = null;
+
+  // 开场粒子画布（仅首页首次进入时存在；随 #intro 一起被移除）
+  let introCvs = null, introCtx = null;
+  function introTarget() {
+    if (!introCvs || !introCvs.isConnected) {
+      introCvs = document.getElementById('introParticles');
+      introCtx = (introCvs && introCvs.getContext) ? introCvs.getContext('2d') : null;
+    }
+    if (introCvs && (introCvs.width !== W || introCvs.height !== H)) {
+      introCvs.width  = W;
+      introCvs.height = H;
+    }
+    return introCtx;
+  }
 
   // —— 可调参数 ——
   const DENSITY = 11000;   // 越小粒子越密（每颗平均占多少 CSS 像素）
   const MIN_N   = 60;      // 最少粒子数
   const MAX_N   = 190;     // 最多粒子数
-  const SPEED   = 0.34;    // 上浮速度倍率（越大越快）
+  const SPEED   = 0.80;    // 上浮速度倍率
+  const ENTER_T = 5.5;     // 首次进入：整批粒子从底边下方缓缓升满全屏所需时间（秒）
 
-  // 交互微风状态
-  const ptr = { x: -9999, y: -9999, vx: 0, vy: 0, on: false };
-
-  if (!reduce && fine) {
-    window.addEventListener('pointermove', function (e) {
-      if (e.pointerType && e.pointerType !== 'mouse') return;
-      const nx = e.clientX * dpr;
-      const ny = e.clientY * dpr;
-      if (ptr.on) {
-        ptr.vx = Math.max(-18 * dpr, Math.min(18 * dpr, nx - ptr.x));
-        ptr.vy = Math.max(-18 * dpr, Math.min(18 * dpr, ny - ptr.y));
-      }
-      ptr.x = nx;
-      ptr.y = ny;
-      ptr.on = true;
-    }, sigPassive);
-    document.addEventListener('mouseleave', function () {
-      ptr.on = false;
-      ptr.vx = 0;
-      ptr.vy = 0;
-    }, sigOpt);
-  }
+  // 入场状态：初始整批粒子藏在底边以下，用一段总位移 H 把它们整体托进画面。
+  // 起点均匀分布在 [H, 2H] → 终点均匀落在 [0, H]，升满后正好是稳态分布，不会凭空出现。
+  let entering = false, enterElapsed = 0, enterLast = 0, enterApplied = 0;
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = cvs.width  = Math.floor(window.innerWidth  * dpr);
     H = cvs.height = Math.floor(window.innerHeight * dpr);
+    introTarget();   // 同步开场画布尺寸
   }
 
-  function makeDot(atBottom, atTop) {
-    const depth = 0.55 + Math.random() * 0.75; // 景深权重：亮一点的大点受滚动/微风影响更明显
+  function makeDot(atBottom) {
     return {
       x: Math.random() * W,
-      y: atBottom ? H + Math.random() * 60 * dpr : (atTop ? -Math.random() * 40 * dpr : Math.random() * H),
+      y: atBottom ? H + Math.random() * 60 * dpr : Math.random() * H,
       r: (Math.random() * 1.65 + 0.75) * dpr,
       vx: (Math.random() - 0.5) * 0.14 * dpr,
       vy: -(Math.random() * 0.30 + 0.10) * dpr * SPEED,
-      bx: 0,                                    // 微风瞬时附加速度
-      by: 0,
-      d: depth,
       a: Math.random() * 0.40 + 0.12,
       pa: Math.random() * Math.PI * 2,
       ps: Math.random() * 0.012 + 0.004
     };
   }
 
-  function seed() {
+  function seed(fromBelow) {
     const n = Math.max(MIN_N, Math.min(MAX_N, Math.round(W * H / (DENSITY * dpr))));
     dots = [];
-    for (let i = 0; i < n; i++) dots.push(makeDot(false, false));
+    for (let i = 0; i < n; i++) {
+      const p = makeDot(false);
+      if (fromBelow) p.y = H + Math.random() * H;   // 先藏在底边以下，等整体托升入场
+      dots.push(p);
+    }
   }
 
-  function tick() {
-    ctxCanvas.clearRect(0, 0, W, H);
-    ctxCanvas.fillStyle = '#ffffff';
+  function beginEnter() {
+    if (reduce) return;
+    entering = true;
+    enterElapsed = 0;
+    enterApplied = 0;
+    enterLast = performance.now();
+  }
 
-    const R = 120 * dpr;
-    const R2 = R * R;
-    ptr.vx *= 0.8;
-    ptr.vy *= 0.8;
+  // 整体托升：smoothstep 曲线——底部先缓缓冒出，中段匀速上行，末尾减速正好落位到稳态分布
+  function stepEnter(now) {
+    if (!entering) return;
+    enterElapsed += Math.min(now - enterLast, 64);   // 标签页切后台回来不跳进度
+    enterLast = now;
+    const u = Math.min(1, enterElapsed / (ENTER_T * 1000));
+    const s = u * u * (3 - 2 * u);
+    const target = H * s;
+    const dy = target - enterApplied;
+    if (dy > 0) {
+      for (let i = 0; i < dots.length; i++) dots[i].y -= dy;
+      enterApplied = target;
+    }
+    if (u >= 1) entering = false;
+  }
+
+  // 把当前这批粒子画到某块画布上（两层画的是完全相同的坐标 / 半径 / 透明度）
+  function render(c) {
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = '#ffffff';
+    for (let i = 0; i < dots.length; i++) {
+      const p = dots[i];
+      c.globalAlpha = Math.min(0.88, Math.max(0.03, p.a + Math.sin(p.pa) * 0.12));
+      c.beginPath();
+      c.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  function tick(ts) {
+    const now = typeof ts === 'number' ? ts : performance.now();
+    stepEnter(now);
 
     for (let i = 0; i < dots.length; i++) {
       const p = dots[i];
 
-      if (ptr.on) {
-        const dx = p.x - ptr.x;
-        const dy = p.y - ptr.y;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < R2 && d2 > 0.01) {
-          const dist = Math.sqrt(d2);
-          const falloff = (1 - dist / R);
-          const push = falloff * falloff * 0.22 * dpr * p.d;
-          p.bx += (dx / dist) * push + ptr.vx * falloff * 0.012 * p.d;
-          p.by += (dy / dist) * push + ptr.vy * falloff * 0.012 * p.d;
-        }
-      }
-
-      p.bx *= 0.92;
-      p.by *= 0.92;
-
-      p.x += p.vx + p.bx;
-      p.y += p.vy + p.by;
+      p.x += p.vx;
+      p.y += p.vy;
       p.pa += p.ps;
 
-      if (p.y < -18 * dpr) { dots[i] = makeDot(true, false); continue; }
-      if (p.y > H + 72 * dpr) { dots[i] = makeDot(false, true); continue; }
+      // 只有从顶边飘出去的才在底边以下重生，再从下方升起（底边以下的粒子不瞬移）
+      if (p.y < -18 * dpr) { dots[i] = makeDot(true); continue; }
       if (p.x < -12 * dpr) p.x = W + 12 * dpr;
       if (p.x >  W + 12 * dpr) p.x = -12 * dpr;
-
-      const glow = Math.min(0.28, (Math.abs(p.bx) + Math.abs(p.by)) * 0.08);
-      ctxCanvas.globalAlpha = Math.min(0.88, Math.max(0.03, p.a + Math.sin(p.pa) * 0.12 + glow));
-      ctxCanvas.beginPath();
-      ctxCanvas.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctxCanvas.fill();
     }
-    ctxCanvas.globalAlpha = 1;
+
+    render(ctxCanvas);
+    const ic = introTarget();
+    if (ic) render(ic);          // 开场界面：同一帧、同一批粒子
+
     raf = requestAnimationFrame(tick);
   }
 
   function start() {
     if (reduce) {
-      ctxCanvas.clearRect(0, 0, W, H);
-      ctxCanvas.fillStyle = '#ffffff';
-      for (let i = 0; i < dots.length; i++) {
-        const p = dots[i];
-        ctxCanvas.globalAlpha = Math.max(0.03, p.a);
-        ctxCanvas.beginPath();
-        ctxCanvas.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctxCanvas.fill();
-      }
-      ctxCanvas.globalAlpha = 1;
+      render(ctxCanvas);
+      const ic = introTarget();
+      if (ic) render(ic);
       return;
     }
     if (!raf) tick();
@@ -142,7 +148,19 @@
   function stop()  { if (raf) { cancelAnimationFrame(raf); raf = null; } }
 
   resize();
-  seed();
+  // 粒子入场（自底边整体升入）与开场动画一样，同一次浏览会话内只在首次进入时放一次；
+  // 之后 PJAX 切页 / 回到 HOME 直接稳态铺满，不再重播
+  const ENTERED_KEY = 'ncj:particlesEntered';
+  let entered = false;
+  try { entered = sessionStorage.getItem(ENTERED_KEY) === '1'; } catch (e) {}
+  const shouldEnter = !reduce && !entered;
+  if (shouldEnter) {
+    try { sessionStorage.setItem(ENTERED_KEY, '1'); } catch (e) {}
+    seed(true);        // 首次进入：整批粒子先藏在底边以下，由 beginEnter 整体托升
+    beginEnter();
+  } else {
+    seed(false);       // 已播过 / 减弱动态效果：直接稳态铺满，绝不进入 entering 状态
+  }
   start();
 
   let resizeTimer = null;
@@ -150,7 +168,8 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       resize();
-      seed();
+      if (entering) { seed(true); enterElapsed = 0; enterApplied = 0; enterLast = performance.now(); }
+      else seed(false);
       if (reduce) start();
     }, 150);
   }, sigOpt);

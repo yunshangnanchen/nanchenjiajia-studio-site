@@ -58,7 +58,8 @@
   var textEl  = doc.querySelector('.arc-text');
   var ruleEl  = doc.querySelector('.arc-rule');
   var flipEls = typeEls.concat(ruleEl ? [ruleEl] : []);    /* 左移时逐行做位移动画的元素 */
-  /* 四个联系按钮单独排队：不跟文字共用一条时间线，各走各的 */
+  /* CONTACT 标签 + 四个联系按钮单独排队：不跟文字共用一条时间线，各走各的
+     （标签是真实 DOM 子元素，因此和按钮一样参与整排的 FLIP 位移动画） */
   var socEls  = socialEl ? [].slice.call(socialEl.children) : [];
   var rowEls  = typeEls.map(function (el) { return el.parentNode; })
                 .concat(ruleEl ? [ruleEl] : []);          /* 上滑入场的整行 */
@@ -243,9 +244,9 @@
       onComplete: done
     });
 
-    /* 四个按钮各走各的：位移量一样（整排都要过去），
+    /* CONTACT 标签 + 四个按钮各走各的：位移量一样（整排都要过去），
        但起始时间和时长都错开 —— 一颗一颗落位，不是整排被一起搬走。
-       错峰控制得小一点（0.06s），否则中途会拉得太散、像被甩开。 */
+       错峰控制得小一点（0.05s），否则中途会拉得太散、像被甩开。 */
     for (var s = 0; s < socEls.length; s++) {
       gsap.set(socEls[s], {
         x: beforeSoc[s].left - afterSoc[s].left,

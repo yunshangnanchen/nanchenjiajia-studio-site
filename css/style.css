@@ -126,17 +126,16 @@ html.veil-on .page-veil { opacity: 1; transition: none; }
 html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
 
 .intro {
-  /* 竖屏 / 非宽屏时的兜底字号；宽屏由 JS 按“横向不超过约一半”自动测算 */
-  --name-size: min(9vw, 20vh);
-  --line1-size: min(5.6vw, 13vh);
   position: fixed;
   inset: 0;
   z-index: 9999;
   background: #000;
   display: flex;
   align-items: center;          /* 上下居中 */
-  justify-content: flex-start;  /* 靠左 */
+  justify-content: center;      /* 左右居中 */
   overflow: hidden;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
 }
 
 /* 全屏随机漂浮粒子 */
@@ -148,52 +147,48 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   z-index: 0;
 }
 
-/* 文字：左对齐、上下居中 */
+/* 「21 PRISM」：两层叠字，各自逐字遮罩。
+   浅色层（--ghost）先自下而上扫出，白色层（--main）随后覆盖；两层同时在场。
+   字号由 JS 按视口宽高测算，这里的 min() 只是无 JS 时的兜底。 */
 .intro-text {
   position: relative;
   z-index: 1;
-  padding-left: 6vw;
-  text-align: left;
-}
-
-/* 每行文字各自一个"口子"：遮罩高度 = 字号 × 0.82 → 下方约 1/6 永远压在黑色里。
-   具体高度由 JS 在测算字号后写入（宽屏精确适配） */
-.intro-mask {
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-}
-
-.intro-mask-1 { height: calc(var(--line1-size) * 0.82); }
-.intro-mask-2 { height: calc(var(--name-size) * 0.82); margin-top: 2.8vh; }
-
-/* 初始状态：口子闭合、文字在口子下方（GSAP 接管动画） */
-.intro-mask { clip-path: inset(50% 0% 50% 0%); }
-
-.intro-line-1,
-.intro-line-2 {
-  margin: 0;
+  font-family: var(--font-mono);
+  font-size: min(4.2vw, 7.4vh);
+  font-weight: 400;
   line-height: 1;
-  color: #fff;
-  white-space: nowrap;
-  transform: translateY(115%);
-}
-
-.intro-line-1 {
-  font-size: var(--line1-size);
-  font-weight: 300;
-  letter-spacing: .06em;
   text-transform: uppercase;
+  white-space: nowrap;
+  text-align: center;
+  user-select: none;
+  pointer-events: none;
+  /* 先藏起来，等 JS 把波浪遮罩贴好、时间轴接管后再显示，避免首帧闪出未遮罩的文字 */
+  visibility: hidden;
 }
 
-.intro-line-2 {
-  font-size: var(--name-size);
-  letter-spacing: .04em;
-  font-weight: 300;
+/* 两行叠字共用布局；遮罩图（正弦波边界 SVG）由 JS 注入。
+   mask-position 自下而上扫过 → 波浪水位线先露出波峰，形成海浪式遮罩 */
+.intro-row {
+  display: block;
+  white-space: nowrap;
+  text-align: center;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+  -webkit-mask-size: 50% 240%;
+  mask-size: 50% 240%;
+  -webkit-mask-position: 0% 0%;
+  mask-position: 0% 0%;
 }
-
-@media (max-width: 720px) {
-  .intro { --line1-size: 5.6vw; --name-size: 12vw; }
+.intro-row--ghost {
+  position: absolute;
+  inset: 0;
+  color: rgba(255, 255, 255, 0.34);
+}
+.intro-row--main {
+  position: relative;
+  color: #fff;
 }
 
 /* ============ 顶部菜单栏 ============ */
@@ -231,7 +226,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   letter-spacing: 4px;
   text-decoration: none;
   text-transform: uppercase;
-  transition: opacity 0.2s ease, letter-spacing 0.3s ease;
+  transition: opacity 0.2s ease;
 }
 .brand::before,
 .logo::before {
@@ -239,7 +234,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   position: absolute;
   inset: -11px 0;
 }
-.brand:hover { opacity: 0.78; letter-spacing: 5px; }
+.brand:hover { opacity: 0.78; }
 
 /* 顶部居中的 logo（高度与状态栏文字一致）
    职责分离：父层 <a> 负责悬浮的位移/缩放（纯 CSS），
@@ -250,9 +245,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   display: block;
   line-height: 0;
   transform-origin: 50% 50%;
-  translate: var(--mx, 0px) var(--my, 0px);
-  transition: transform 0.45s cubic-bezier(.2, .8, .3, 1),
-              translate 0.45s cubic-bezier(.16, 1, .3, 1);
+  transition: transform 0.45s cubic-bezier(.2, .8, .3, 1);
   will-change: transform;
 }
 
@@ -559,7 +552,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   will-change: height;
 }
 
-/* 图片容器（picture 负责滚动景深与微弱鼠标视差，img 保留给 GSAP 入场，互不冲突） */
+/* 图片容器（picture 只负责滚动景深，img 保留给 GSAP 入场，互不冲突） */
 .hero-frame > picture {
   position: absolute;
   inset: 0;
@@ -604,36 +597,6 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
     transition: opacity 0.28s ease;
   }
   .hero-frame.is-crop-tight .hero-vignette::before { opacity: 1; }
-}
-
-.hero-edition {
-  position: absolute;
-  left: clamp(22px, 2.4vw, 36px);
-  right: clamp(22px, 2.4vw, 36px);
-  bottom: 24px;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  pointer-events: none;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 2.2px;
-  color: rgba(255, 255, 255, 0.56);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.88);
-}
-.hero-edition i {
-  display: inline-block;
-  width: 16px;
-  height: 1px;
-  margin: 0 6px;
-  vertical-align: middle;
-  background: rgba(255, 255, 255, 0.4);
-}
-@media (max-width: 1050px) {
-  .hero-edition { display: none; }
 }
 
 .hero-caption {
@@ -1748,6 +1711,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
 /* ---- 左中：头像 + 极细同心轨环 + 名字 ---- */
 .gh-avatar-wrap {
   position: relative;
+  z-index: 2;
   width: 176px;
   height: 176px;
   margin-bottom: 26px;
@@ -1853,6 +1817,28 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
 }
 
 .gh-link:hover { color: var(--white); border-color: var(--white); }
+
+/* ---- 个人主页背景大图（圆角，仅 NanchenJiaJia 显示；头像叠在底边） ---- */
+.gh-banner {
+  position: relative;
+  height: 300px;
+  margin: 0 0 -100px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #0b0b0b;
+  z-index: 1;
+  isolation: isolate;
+}
+.gh-banner[hidden] { display: none; }
+.gh-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 24%;
+  border-radius: inherit;
+}
 
 /* ---- 右：贡献表 ---- */
 .gh-graph-wrap {
@@ -2195,6 +2181,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   /* GitHub 页面：贡献表与项目改为单列 */
   .gh-page { padding: 96px 20px 0; }
   .gh-top { grid-template-columns: 1fr; gap: 34px; }
+  .gh-banner { height: 190px; margin-bottom: -42px; border-radius: 12px; }
   /* 竖屏：切换器固定在顶部水平居中，条横过来（横条，进度从左往右跑） */
   .gh-switch {
     position: fixed;
@@ -2622,8 +2609,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   margin-top: 30px;
   opacity: 0;                       /* 由 archive.js 在打完字后淡入 */
 }
-.arc-social::before {
-  content: "CONTACT";
+.arc-social-label {
   margin-right: 4px;
   font-family: var(--font-mono);
   font-size: 8px;
@@ -2751,7 +2737,7 @@ html:not(.js-on) .arc-ch { opacity: 1; }
   .arc-desc { font-size: 16px; letter-spacing: 2.2px; }
   .arc-rule { margin-top: 26px; }
   .arc-social { gap: 10px; margin-top: 24px; }
-  .arc-social::before { display: none; }
+  .arc-social-label { display: none; }
   .arc-soc { --s: 38px; }
   .arc-soc svg { width: 15px; height: 15px; }
   .arc-visual { max-width: 100%; }

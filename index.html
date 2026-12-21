@@ -45,7 +45,7 @@
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/plus-jakarta-sans-400.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/ibm-plex-mono-400.woff2" crossorigin />
   <link rel="preload" as="image" type="image/jpeg" href="assets/hero.jpeg" />
-  <link rel="stylesheet" href="css/style.css?v=133" />
+  <link rel="stylesheet" href="css/style.css?v=146" />
   <script>
     try {
       document.documentElement.classList.add('js-on');
@@ -84,16 +84,12 @@
   </header>
 
   <div id="pjaxRoot" data-page="home">
-    <!-- 开场动画：纯黑底 + 漂浮粒子，两行文字各自从口子中上滑，下部约 1/6 被遮 -->
+    <!-- 开场动画：纯黑底 + 漂浮粒子；「21 PRISM」缩小入场 + 双层波浪遮罩（浅色层先自下而上，白色层随后覆盖，两层同时在画面中） -->
     <div class="intro" id="intro">
       <canvas class="intro-particles" id="introParticles"></canvas>
-      <div class="intro-text">
-        <div class="intro-mask intro-mask-1">
-          <p class="intro-line-1">WELCOME TO DEVCL</p>
-        </div>
-        <div class="intro-mask intro-mask-2">
-          <p class="intro-line-2">DEVCL STUDIO</p>
-        </div>
+      <div class="intro-text" id="introTitle" role="heading" aria-level="1" aria-label="21 PRISM">
+        <div class="intro-row intro-row--ghost" aria-hidden="true">21 PRISM</div>
+        <div class="intro-row intro-row--main" aria-hidden="true">21 PRISM</div>
       </div>
     </div>
 
@@ -106,10 +102,6 @@
             <img class="hero-img" id="heroImg" src="assets/hero.jpeg" data-ncj-asset="root:hero.jpeg" alt="DEVCL 主页插画" fetchpriority="high" decoding="async" />
           </picture>
           <div class="hero-vignette" aria-hidden="true"></div>
-          <div class="hero-edition" aria-hidden="true">
-            <span>VOL. 01 <i></i> MONOCHROME JOURNAL</span>
-            <span>EST. 2026 <i></i> DEVCL STUDIO</span>
-          </div>
           <div class="hero-caption">
             <p class="caption-line">“记忆决定意识，亦或是意识存在记忆”</p>
           </div>
@@ -124,7 +116,6 @@
     <!-- 下滑出的内容：关于 DEVCL 成员 + 站内导览 -->
     <main class="content" id="mainContent" tabindex="-1">
       <section class="about panel" id="about">
-        <span class="section-ghost" aria-hidden="true">02</span>
         <div class="sec-kicker-bar">
           <span class="sec-kicker">SECTION 02 &nbsp;/&nbsp; CORE MEMBERS</span>
           <span class="sec-kicker-tag">DEVCL TEAM</span>
@@ -166,13 +157,12 @@
   <script defer src="vendor/gsap.min.js"></script>
   <script defer src="vendor/ScrollTrigger.min.js"></script>
   <script defer src="js/media-config.js?v=2"></script>
-  <script defer src="js/typewriter-sfx.js?v=1"></script>
   <script defer src="js/audio-engine.js?v=3"></script>
   <script defer src="js/transition.js?v=6"></script>
   <script defer src="js/nav.js?v=6"></script>
   <script defer src="js/bgm.js?v=12"></script>
-  <script defer src="js/particles.js?v=5"></script>
-  <script defer src="js/script.js?v=64"></script>
-  <script defer src="js/motion.js?v=6"></script>
+  <script defer src="js/particles.js?v=11"></script>
+  <script defer src="js/script.js?v=75"></script>
+  <script defer src="js/motion.js?v=7"></script>
 </body>
 </html>

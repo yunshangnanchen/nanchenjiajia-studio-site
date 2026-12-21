@@ -13,17 +13,17 @@ const sigPassive = signal ? { passive: true, signal: signal } : { passive: true 
 const homeCleanups = [];
 
 /* ============================================================
-   开场动画：黑底 + 漂浮粒子 + 两行文字各自上滑 → 停留 2s → 原方向滑回
+   开场动画：黑底 + 漂浮粒子 +「21 PRISM」缩小入场
+   文字为双层海浪遮罩：正弦波水位线自下而上扫过，浅色层先露出，白色层随后覆盖（两层同时在画面里）
    ============================================================ */
 (function () {
   const intro   = document.getElementById('intro');
   if (!intro) return;
 
   const root    = document.documentElement;
-  const line1   = document.querySelector('.intro-line-1');
-  const line2   = document.querySelector('.intro-line-2');
-  const mask1   = document.querySelector('.intro-mask-1');
-  const mask2   = document.querySelector('.intro-mask-2');
+  const title   = document.getElementById('introTitle');
+  const ghostRow = intro.querySelector('.intro-row--ghost');
+  const mainRow  = intro.querySelector('.intro-row--main');
 
   const heroImg = document.getElementById('heroImg');
   const navbar  = document.getElementById('navbar');
@@ -75,138 +75,78 @@ const homeCleanups = [];
   if ('scrollBehavior' in root.style) root.style.scrollBehavior = 'auto';
   window.scrollTo(0, 0);
 
-  /* ---------- 宽屏：按“文字宽度不超过页面横向的 ~55%”自动测算字号 ---------- */
-  // 宽屏判定：宽高比 ≥ 1.2（竖屏 / 方屏保持 CSS 默认，暂不处理）
-  const MAX_TEXT_RATIO = 0.55;   // 文字最宽一行占视口宽度的上限（“一半多一点”）
-  const NAME_UP        = 1.18;   // 名字比上行文字大一点
-  const MASK_RATIO     = 0.82;   // 遮罩高度 = 字号 × 0.82 → 底部约 1/6 被遮
-
-  function measure(el, size) {
-    const old = el.style.fontSize;
-    el.style.fontSize = size + 'px';
-    el.style.width = 'max-content';
-    const w = el.getBoundingClientRect().width;
-    el.style.width = '';
-    el.style.fontSize = old;
-    return w || 1;
-  }
+  /* ---------- 标题字号：按「宽度不超过 18.7% 视口、高度不超过 7%」自动测算（约为原版三分之一） ---------- */
+  const MAX_TEXT_RATIO = 0.1867;
+  const MAX_HEIGHT_RATIO = 0.07;
 
   function fitText() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-
-    if (vw / vh >= 1.2) {
-      const maxW = vw * MAX_TEXT_RATIO;
-      const w1 = measure(line1, 100);      // 上行在 100px 下的宽度
-      const w2 = measure(line2, 100);      // 名字在 100px 下的宽度
-
-      let s1 = 100 * maxW / w1;            // 上行：正好铺到 ~55% 宽
-      let s2 = s1 * NAME_UP;               // 名字：略大于上行
-      if (s2 * w2 / 100 > maxW) s2 = 100 * maxW / w2;   // 名字也不许超宽
-
-      // 整块高度不超过视口 30%（避免超宽屏上过高）
-      const gap = vh * 0.028;
-      const h = s1 * MASK_RATIO + gap + s2 * MASK_RATIO;
-      const maxH = vh * 0.30;
-      if (h > maxH) {
-        const k = maxH / h;
-        s1 *= k;
-        s2 *= k;
-      }
-
-      line1.style.fontSize = s1.toFixed(2) + 'px';
-      line2.style.fontSize = s2.toFixed(2) + 'px';
-    } else {
-      line1.style.fontSize = '';
-      line2.style.fontSize = '';
-    }
-
-    // 遮罩高度跟着最终字号走（宽屏 / 竖屏都适用）
-    const fs1 = parseFloat(getComputedStyle(line1).fontSize) || 0;
-    const fs2 = parseFloat(getComputedStyle(line2).fontSize) || 0;
-    mask1.style.height = (fs1 * MASK_RATIO).toFixed(2) + 'px';
-    mask2.style.height = (fs2 * MASK_RATIO).toFixed(2) + 'px';
+    title.style.fontSize = '100px';
+    const w100 = title.getBoundingClientRect().width || 1;
+    title.style.fontSize = '';
+    const size = Math.max(24, Math.min(vw * MAX_TEXT_RATIO / w100 * 100, vh * MAX_HEIGHT_RATIO));
+    title.style.fontSize = size.toFixed(2) + 'px';
   }
 
   fitText();
   window.addEventListener('resize', fitText, sigOpt);
 
-  /* ---------- 全屏随机漂浮粒子 ---------- */
-  const cvs = document.getElementById('introParticles');
-  let raf = null;
-  if (cvs && cvs.getContext) {
-    const ctx = cvs.getContext('2d');
-    let W = 0, H = 0, dpr = 1, dots = [];
+  /* ---------- 全屏漂浮粒子 ----------
+     不再单独模拟：开场画布 #introParticles 由 js/particles.js 与全站背景
+     #bgParticles 共用同一批粒子绘制（同一份数据、同一帧），淡出时无缝衔接 */
 
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = cvs.width  = Math.floor(window.innerWidth  * dpr);
-      H = cvs.height = Math.floor(window.innerHeight * dpr);
+  /* ---------- 海浪遮罩：正弦波边界的 SVG 贴图，由 mask-position 推动水位线 ----------
+     贴图纵向 2.4 倍行高，波面位于贴图中线（= 1.2 倍行高）；
+     mask-position-y 0% → 100% 时，水位线从文字下方扫到上方，波峰先露出 */
+  function waveMask(o) {
+    const W = 1000, H = 1000, pts = [];
+    for (let x = 0; x <= W; x += 8) {
+      const y = H / 2
+        + o.a1 * Math.sin((x / W) * Math.PI * 2 * o.k1 + o.p1)
+        + o.a2 * Math.sin((x / W) * Math.PI * 2 * o.k2 + o.p2);
+      pts.push(x + ',' + y.toFixed(1));
     }
-
-    function seed() {
-      const n = Math.max(40, Math.min(110, Math.round(W * H / (26000 * dpr))));
-      dots = [];
-      for (let i = 0; i < n; i++) {
-        dots.push({
-          x: Math.random() * W,
-          y: Math.random() * H,
-          r: (Math.random() * 1.5 + 0.4) * dpr,
-          vx: (Math.random() - 0.5) * 0.16 * dpr,
-          vy: -(Math.random() * 0.28 + 0.06) * dpr,
-          a: Math.random() * 0.45 + 0.12,
-          pa: Math.random() * Math.PI * 2,
-          ps: Math.random() * 0.012 + 0.004
-        });
-      }
-    }
-
-    function tick() {
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = '#ffffff';
-      for (let i = 0; i < dots.length; i++) {
-        const p = dots[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.pa += p.ps;
-        if (p.y < -12 * dpr) { p.y = H + 12 * dpr; p.x = Math.random() * W; }
-        if (p.x < -12 * dpr) p.x = W + 12 * dpr;
-        if (p.x >  W + 12 * dpr) p.x = -12 * dpr;
-        ctx.globalAlpha = Math.max(0.05, p.a + Math.sin(p.pa) * 0.18);
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      raf = requestAnimationFrame(tick);
-    }
-
-    resize();
-    seed();
-    tick();
-    window.addEventListener('resize', function () { resize(); seed(); }, sigOpt);
-    homeCleanups.push(function () { if (raf) cancelAnimationFrame(raf); });
+    // 波面以下为不透明（可见）；波面本身是双频正弦叠加，起伏更自然
+    const d = 'M' + pts.join(' L') + ' L' + W + ',' + H + ' L0,' + H + ' Z';
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">'
+      + '<path fill="#fff" d="' + d + '"/></svg>';
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
   }
+  ghostRow.style.webkitMaskImage = ghostRow.style.maskImage =
+    waveMask({ a1: 46, a2: 15, k1: 2, k2: 3, p1: 0.35, p2: 1.15 });
+  mainRow.style.webkitMaskImage  = mainRow.style.maskImage  =
+    waveMask({ a1: 48, a2: 13, k1: 2, k2: 3, p1: 2.55, p2: 0.25 });
+
+  function setMask(el, x, y) {
+    const v = x.toFixed(2) + '% ' + y.toFixed(2) + '%';
+    el.style.webkitMaskPosition = v;
+    el.style.maskPosition = v;
+  }
+  setMask(ghostRow, 0, 0);
+  setMask(mainRow, 0, 0);
 
   /* ---------- 无 GSAP 时的兜底（正常不会走到） ---------- */
   if (!HAS_GSAP) {
-    [mask1, mask2].forEach(function (m) { m.style.clipPath = 'inset(0 0 0 0)'; });
-    [line1, line2].forEach(function (l) { l.style.transform = 'translateY(0)'; });
-    setTimeout(endIntro, 2200);
+    setMask(ghostRow, 0, 100);
+    setMask(mainRow, 0, 100);
+    title.style.visibility = 'visible';
+    setTimeout(endIntro, 2400);
     return;
   }
 
   /* ============================================================
      GSAP 主时间轴
-       0.00s  口子张开 + 两行文字错开上滑（各自动画）
-       ~1.62s 完全出现 → 停留 2s
-       → 原方向（向下）滑回消失
-       → 黑幕淡出，主图 scale + opacity 出现
+       0.00s  「21 PRISM」淡入；整个开场界面（粒子 + 文字）从 1.06 倍缓缓缩回 1 倍（持续到停留结束再晚 0.1s）
+       0.16s  浅色层：波浪遮罩自下而上扫过（起伏水位线推进）
+       0.44s  白色层：紧贴浅色层的另一道波浪遮罩跟上覆盖，两层同框
+       ~2.7s  完全显现 → 停留 HOLD 秒（见下方常量）
+       → 整块直接淡化消失（不回落）
+       → 主图 scale + opacity 出现
        → 顶部状态栏滑出 → 其他元素淡入
      ============================================================ */
-  // 初始态（y:0 用于清掉 CSS 里 translateY(115%) 被解析成的像素位移）
-  gsap.set([mask1, mask2], { clipPath: 'inset(50% 0% 50% 0%)' });
-  gsap.set([line1, line2], { y: 0, yPercent: 115 });
+  gsap.set(title, { autoAlpha: 0 });
+  gsap.set(intro, { scale: 1.06 });
   gsap.set(heroImg, { scale: 1.14, autoAlpha: 0 });
   gsap.set(navbar,  { yPercent: -100 });
   gsap.set(logo,    { autoAlpha: 0, scale: 0.92 });
@@ -225,43 +165,58 @@ const homeCleanups = [];
     window.dispatchEvent(new Event('scroll'));
   }
   function endIntro() {
-    if (raf) cancelAnimationFrame(raf);
     if (intro && intro.parentNode) intro.remove();
   }
 
-  const IN_L2 = 1.0, DUR_L2 = 1.4, HOLD = 1.0;  // 上滑各比原来慢 0.2s，停留 1 秒后开始滑回
-  const OUT = IN_L2 + DUR_L2 + HOLD;            // 文字开始滑回的时刻
+  const IN_AT     = 0.08;    // 入场起帧
+  const GHOST_AT  = 0.16;    // 浅色层波浪起扫（整体放慢）
+  const GHOST_DUR = 2.30;
+  const MAIN_AT   = 0.44;    // 白色层紧随其后（两层间距更小、速度几乎一致）
+  const MAIN_DUR  = 2.26;
+  const HOLD      = 1.85;    // ★ 完全显现后停留多久（秒）——改这里即可
+  const REVEAL_END = Math.max(GHOST_AT + GHOST_DUR, MAIN_AT + MAIN_DUR);
+  const OUT       = REVEAL_END + HOLD;   // 开始退场的时刻（= 完全显现后的停留结束）
+  const SCALE_END = OUT + 0.1;           // 整体缩小动画结束时刻：比停留结束再晚 0.1s
+  const SCALE_DUR = SCALE_END - IN_AT;   // 跟着 HOLD 自动变长/变短
 
   const tl = gsap.timeline();
 
-  // 出现：两行各自一套（口子 + 上滑），节奏错开
-  tl.to(mask1,  { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.95, ease: 'expo.out' }, 0.05)
-    .to(line1,  { yPercent: 0, duration: 1.2, ease: 'expo.out' }, 0.15)
-    .to(mask2,  { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.05, ease: 'expo.out' }, 0.30)
-    .to(line2,  { yPercent: 0, duration: DUR_L2, ease: 'expo.out' }, IN_L2)
-    .addLabel('out', OUT);
+  // 推动某层的波浪遮罩：y 0→100 为上涨显现，x 轻微平移让波面像在流动
+  function sweepMask(el, at, dur, ease, yFrom, yTo, xFrom, xTo) {
+    const st = { t: 0 };
+    tl.to(st, {
+      t: 1, duration: dur, ease: ease,
+      onUpdate: function () {
+        setMask(el, xFrom + (xTo - xFrom) * st.t, yFrom + (yTo - yFrom) * st.t);
+      }
+    }, at);
+  }
 
-  // 消失：原方向（向下）滑回，口子合上
-  tl.to(line2, { yPercent: 115, duration: 0.85, ease: 'power3.in' }, 'out')
-    .to(line1, { yPercent: 115, duration: 0.85, ease: 'power3.in' }, 'out+=0.1')
-    .to([mask1, mask2], { clipPath: 'inset(50% 0% 50% 0%)', duration: 0.6, ease: 'power2.inOut' }, 'out+=0.45')
-    .set(intro, { pointerEvents: 'none' }, 'out+=0.7')
-    .to(intro,  { opacity: 0, duration: 0.9, ease: 'power2.inOut' }, 'out+=0.7')
-    .call(unlock, null, 'out+=0.7')
+  // 入场：整个开场界面缓缓缩小（一直持续到停留结束 + 0.1s）+ 浅色波面先涨 → 白色波面随后覆盖
+  tl.to(title, { autoAlpha: 1, duration: 0.7, ease: 'power2.out' }, IN_AT)
+    .to(intro, { scale: 1, duration: SCALE_DUR, ease: 'power1.inOut' }, IN_AT);
+  sweepMask(ghostRow, GHOST_AT, GHOST_DUR, 'power1.inOut', 0, 100, 0, 36);
+  sweepMask(mainRow,  MAIN_AT,  MAIN_DUR,  'power1.inOut', 0, 100, 6, 42);
+  tl.addLabel('out', OUT);
 
-  // 主图：缩放 + 不透明度出现
-    .to(heroImg, { scale: 1, autoAlpha: 1, duration: 1.6, ease: 'expo.out' }, 'out+=1.0')
+  // 退场：整块黑幕 + 文字直接淡化消失（不做波浪回落）
+  tl.set(intro, { pointerEvents: 'none' }, 'out')
+    .to(intro,  { opacity: 0, duration: 1.0, ease: 'power1.inOut' }, 'out')
+    .call(unlock, null, 'out+=0.35')
+
+  // 主图：缩放 + 不透明度出现（淡出时同步透出）
+    .to(heroImg, { scale: 1, autoAlpha: 1, duration: 1.8, ease: 'expo.out' }, 'out+=0.28')
   // 顶部状态栏滑出 + 居中 logo 轻轻浮现
-    .to(navbar,  { yPercent: 0, duration: 1.0, ease: 'expo.out' }, 'out+=1.35')
-    .to(logo,    { autoAlpha: 1, scale: 1, duration: 0.8, ease: 'power2.out' }, 'out+=1.75')
+    .to(navbar,  { yPercent: 0, duration: 1.0, ease: 'expo.out' }, 'out+=0.78')
+    .to(logo,    { autoAlpha: 1, scale: 1, duration: 0.8, ease: 'power2.out' }, 'out+=1.18')
   // 其他元素
-    .to(caption, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'power2.out' }, 'out+=1.7')
-    .to(hint,    { autoAlpha: 1, duration: 0.8, ease: 'power2.out' }, 'out+=1.9')
-    .call(endIntro, null, 'out+=2.0');
+    .to(caption, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'power2.out' }, 'out+=1.14')
+    .to(hint,    { autoAlpha: 1, duration: 0.8, ease: 'power2.out' }, 'out+=1.34')
+    .call(endIntro, null, 'out+=1.08');
 
   window.__introTL = tl;          // 调试用：可在控制台暂停 / 跳转时间轴
 
-  // 跳过：直接跳到“开始滑回”，后面的入场动画照常播放
+  // 跳过：直接跳到“开始退场”，后面的入场动画照常播放
   let skipped = false;
   function skip() {
     if (skipped) return;
@@ -274,7 +229,6 @@ const homeCleanups = [];
   window.addEventListener('keydown', skip, signal ? { once: true, signal: signal } : { once: true });
   homeCleanups.push(function () {
     tl.kill();
-    if (raf) cancelAnimationFrame(raf);
     root.classList.remove('is-intro');
     if (navbar) gsap.set(navbar, { yPercent: 0 });
     if (logo) gsap.set(logo, { autoAlpha: 1, scale: 1 });
@@ -295,7 +249,6 @@ const homeCleanups = [];
   const heroImg = document.getElementById('heroImg');
   const root    = document.documentElement;
   const reduce  = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const fine    = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
 
   const KEEP = 0;   // 可视区最终保留高度（vh）
   const HERO_RATIO = 2880 / 2160;           // 原画宽高比
@@ -326,45 +279,14 @@ const homeCleanups = [];
 
   let ticking = false;
   let scrollEased = 0;
-  let mx = 0, my = 0, tx = 0, ty = 0, pRaf = 0;
 
+  // 大图只跟随滚动做景深（缩小 + 上移），不再跟随鼠标位置位移
   function applyHeroDepth() {
     if (!picture || reduce) return;
     const sc = 1 + scrollEased * 0.055;
     const sy = -scrollEased * 22;
     picture.style.transform =
-      'translate3d(' + mx.toFixed(2) + 'px,' + (sy + my).toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ')';
-  }
-
-  function tickMouseParallax() {
-    mx += (tx - mx) * 0.09;
-    my += (ty - my) * 0.09;
-    applyHeroDepth();
-    if (Math.abs(tx - mx) > 0.08 || Math.abs(ty - my) > 0.08) {
-      pRaf = requestAnimationFrame(tickMouseParallax);
-    } else {
-      mx = tx;
-      my = ty;
-      applyHeroDepth();
-      pRaf = 0;
-    }
-  }
-
-  if (picture && fine && !reduce) {
-    window.addEventListener('pointermove', function (e) {
-      if (e.pointerType && e.pointerType !== 'mouse') return;
-      if (scrollEased > 0.92) { tx = 0; ty = 0; }
-      else {
-        tx = ((e.clientX / window.innerWidth) - 0.5) * -12;
-        ty = ((e.clientY / window.innerHeight) - 0.5) * -9;
-      }
-      if (!pRaf) pRaf = requestAnimationFrame(tickMouseParallax);
-    }, sigPassive);
-    document.addEventListener('mouseleave', function () {
-      tx = 0; ty = 0;
-      if (!pRaf) pRaf = requestAnimationFrame(tickMouseParallax);
-    }, sigOpt);
-    homeCleanups.push(function () { if (pRaf) cancelAnimationFrame(pRaf); });
+      'translate3d(0px,' + sy.toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ')';
   }
 
   function update() {
@@ -401,7 +323,7 @@ const homeCleanups = [];
 
 /* ============================================================
    下方内容：滚动进入视口时浮现；
-   「关于我」代码块用打字机逐字呈现（保留 C 语法色）+ 打字音
+   「关于我」代码块用打字机逐字呈现（保留 C 语法色，静音）
    ============================================================ */
 (function () {
   if (!HAS_GSAP || !window.ScrollTrigger) return;   // 无 GSAP：HTML 原样显示，不动
@@ -524,12 +446,6 @@ const homeCleanups = [];
     });
     return s;
   }
-
-  /* ---------- 打字音：复用公共模块 js/typewriter-sfx.js ---------- */
-  const sfx = window.NCJTypeSFX || { clack: function () {}, bell: function () {}, unlock: function () {} };
-  function ensureAudio() { sfx.unlock(); }
-  function playTick(level) { sfx.clack(level); }
-  function playBell() { sfx.bell(); }
 
   /* ---------- 三位成员：头像 + 代码介绍，轮流展示 ----------
      用斜杠 // 区分成员；每位打完停留 1.5 秒，再自动切到下一位重新打印。
@@ -770,7 +686,7 @@ const homeCleanups = [];
   let autoAdvance = true;   // 自动轮播开关：用户点过切换器后置 false，不再自动切
   let typeToken = 0;        // 打印代际：切换成员时递增，用来终止上一段还在跑的打字链
 
-  /* 打字当前成员；全部打完 → 响一声「叮咚」→ 若仍允许自动轮播，停留 1.5 秒后切下一位 */
+  /* 打字当前成员；全部打完 → 若仍允许自动轮播，停留 1.5 秒后切下一位 */
   function typePerson() {
     const token = ++typeToken;
     const person = PEOPLE[personIdx];
@@ -783,7 +699,6 @@ const homeCleanups = [];
     function typeLine() {
       if (token !== typeToken) return;      // 已被新的打印取代，立刻停
       if (li >= lines.length) {
-        playBell();                          // 全部打完，响一声回车铃（叮咚）
         timer = setTimeout(function () {
           if (token !== typeToken) return;
           if (!autoAdvance) return;          // 用户手动切过 → 停在这位，不再自动轮播
@@ -800,8 +715,6 @@ const homeCleanups = [];
         if (token !== typeToken) return;     // 已被取代
         if (ci <= text.length) {
           cur.lc.innerHTML = highlightFor(person.lang, text.slice(0, ci)) + '<span class="tk-caret"></span>';
-          // 空格轻一点，其余正常；跟 ARCHIVE 打标题同款手感（每次打印都响）
-          playTick(text.charAt(ci) === ' ' ? 0.5 : 0.78);
           ci++;
           setTimeout(step, 14 + Math.random() * 16);
         } else {
@@ -820,7 +733,6 @@ const homeCleanups = [];
   function runTypewriter() {
     if (typed) return;
     typed = true;
-    ensureAudio();
     typePerson();
   }
 

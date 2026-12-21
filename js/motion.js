@@ -158,7 +158,6 @@
     }
 
     function initMagnetics() {
-      bindMagnetic('.logo', 5);
       bindMagnetic('.bgm-toggle', 4);
       bindMagnetic('.works-shuffle', 4);
       bindMagnetic('.arc-soc', 4.5, 'svg');

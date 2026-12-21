@@ -34,6 +34,7 @@
       total: 94,
       seed:  20261030,
       repos: [
+        { name: 'VectorTerm', desc: 'Windows 原生终端模拟器：复用 wezterm 终端核心 + 自研轻量渲染层，支持 Kitty 风格光标尾迹、Lua 配置热重载、分屏多标签与会话保持。', lang: 'Rust', stars: 0 },
         { name: 'lightpress', desc: '轻压 · 面向网站素材的 Windows 桌面批量图片压缩工具：拖入文件夹即可整批输出 AVIF / WebP，逐张二分搜索最低编码质量。', lang: 'Python', stars: 0 }
       ]
     },
@@ -119,6 +120,8 @@
     if ($('ghName'))  $('ghName').textContent  = person.name;
     if ($('ghLogin')) $('ghLogin').textContent = '@' + person.login;
     if ($('ghBio'))   $('ghBio').textContent   = person.bio;
+    const banner = $('ghBanner');
+    if (banner) banner.hidden = person.login !== 'yunshangnanchen';
     const link = $('ghLink');
     if (link) link.href = person.url;
     const idx = $('ghIdx');
@@ -258,7 +261,7 @@
 
     person.repos.forEach(function (r, idx) {
       const card = document.createElement('a');
-      card.className = 'gh-repo corner-frame';
+      card.className = 'gh-repo';
       card.href = person.url + '/' + r.name;
       card.target = '_blank';
       card.rel = 'noopener noreferrer';
@@ -308,13 +311,6 @@
         st.textContent = '★ ' + r.stars;
         meta.appendChild(st);
       }
-
-      ['tl', 'tr', 'bl', 'br'].forEach(function (pos) {
-        const c = document.createElement('i');
-        c.className = 'cf-c cf-c--' + pos;
-        c.setAttribute('aria-hidden', 'true');
-        card.appendChild(c);
-      });
 
       card.appendChild(head);
       card.appendChild(desc);
@@ -515,11 +511,12 @@
     }
     const qs = function (s) { return document.querySelector(s); };
     const avatar = qs('.gh-avatar');
+    const banner = qs('.gh-banner');
     const texts  = [qs('.gh-index'), qs('.gh-name'), qs('.gh-login'), qs('.gh-bio'), qs('.gh-link')].filter(Boolean);
     const wrap   = qs('.gh-graph-wrap');
     const repos  = gsap.utils.toArray('.gh-repo');
 
-    const oldEls = [avatar, wrap].concat(texts).concat(repos).filter(function (el, idx, arr) {
+    const oldEls = [banner, avatar, wrap].concat(texts).concat(repos).filter(function (el, idx, arr) {
       return !!el && arr.indexOf(el) === idx;
     });
 
@@ -531,13 +528,16 @@
         renderCurrent();
 
         const nAvatar = qs('.gh-avatar');
+        const nBanner = qs('.gh-banner');
+        const showBanner = !!nBanner && !nBanner.hidden;
         const nTexts  = [qs('.gh-index'), qs('.gh-name'), qs('.gh-login'), qs('.gh-bio'), qs('.gh-link')].filter(Boolean);
         const nWrap   = qs('.gh-graph-wrap');
         const nRepos  = gsap.utils.toArray('.gh-repo');
-        const incoming = [nAvatar, nWrap].concat(nTexts).concat(nRepos).filter(Boolean);
+        const incoming = [nAvatar, nBanner, nWrap].concat(nTexts).concat(nRepos).filter(Boolean);
 
         gsap.killTweensOf(incoming);
         gsap.set([nAvatar, nWrap].filter(Boolean), { y: 12, autoAlpha: 0 });
+        if (showBanner) gsap.set(nBanner, { y: 10, autoAlpha: 0, scale: 1.015 });
         gsap.set(nTexts, { y: 12, autoAlpha: 0 });
         if (nRepos.length) gsap.set(nRepos, { y: 16, autoAlpha: 0 });
 
@@ -545,6 +545,12 @@
           y: 0, autoAlpha: 1, duration: 0.45, ease: 'power2.out',
           stagger: 0.06, clearProps: 'transform'
         });
+        if (showBanner) {
+          gsap.to(nBanner, {
+            y: 0, autoAlpha: 1, scale: 1, duration: 0.55, ease: 'power3.out',
+            clearProps: 'transform'
+          });
+        }
         gsap.to(nTexts, {
           y: 0, autoAlpha: 1, duration: 0.45, ease: 'power2.out',
           stagger: 0.06, clearProps: 'transform'

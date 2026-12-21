@@ -9,12 +9,14 @@
     const q = function (s) { return document.querySelector(s); };
     const avatar   = q('.gh-avatar');
     const texts    = [q('.gh-name'), q('.gh-login'), q('.gh-bio'), q('.gh-link')].filter(Boolean);
+    const banner   = q('.gh-banner');
     const wrap     = q('.gh-graph-wrap');
     const secTitle = q('.gh-sec-title');
     const repos    = gsap.utils.toArray('.gh-repo');
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
 
+    if (banner) gsap.set(banner, { autoAlpha: 0, scale: 1.025 });
     if (avatar) gsap.set(avatar, { y: 22, autoAlpha: 0, scale: 0.9 });
     if (texts.length) gsap.set(texts, { y: 18, autoAlpha: 0 });
     if (wrap) gsap.set(wrap, { y: 26, autoAlpha: 0, scale: 0.985 });
@@ -24,6 +26,7 @@
     const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
     window.__ghTL = tl;
 
+    if (banner) tl.to(banner, { autoAlpha: 1, scale: 1, duration: 1.0, clearProps: 'transform' }, 0.04);
     if (avatar) tl.to(avatar, { y: 0, autoAlpha: 1, scale: 1, duration: 0.85, clearProps: 'transform' }, 0.12);
     if (texts.length) tl.to(texts, { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.08, clearProps: 'transform' }, 0.22);
     if (wrap) tl.to(wrap, { y: 0, autoAlpha: 1, scale: 1, duration: 0.9, clearProps: 'transform' }, 0.32);
