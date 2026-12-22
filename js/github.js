@@ -31,6 +31,11 @@
       url:   'https://github.com/yunshangnanchen',
       avatar: rootAsset('avatar-yunshangnanchen.webp'),
       bio:   '幻想终将实现',
+      banner: {
+        src: rootAsset('profile-bg.webp'),
+        pos: 'center 24%',
+        alt: 'NanchenJiaJia 个人主页背景图'
+      },
       total: 94,
       seed:  20261030,
       repos: [
@@ -44,6 +49,11 @@
       url:   'https://github.com/canfengplaeir',
       avatar: rootAsset('avatar-canfengplaeir.webp'),
       bio:   'LET ME THINK',
+      banner: {
+        src: rootAsset('profile-bg-feng.webp'),
+        pos: 'center 52%',
+        alt: 'YUNSHANG · FENG 个人主页背景图'
+      },
       total: 56,
       seed:  20261031,
       repos: [
@@ -121,7 +131,16 @@
     if ($('ghLogin')) $('ghLogin').textContent = '@' + person.login;
     if ($('ghBio'))   $('ghBio').textContent   = person.bio;
     const banner = $('ghBanner');
-    if (banner) banner.hidden = person.login !== 'yunshangnanchen';
+    const bCfg = person.banner;
+    if (banner) {
+      banner.hidden = !bCfg;
+      const bImg = banner.querySelector('img');
+      if (bCfg && bImg) {
+        bImg.src = bCfg.src;
+        bImg.alt = bCfg.alt;
+        bImg.style.objectPosition = bCfg.pos;
+      }
+    }
     const link = $('ghLink');
     if (link) link.href = person.url;
     const idx = $('ghIdx');

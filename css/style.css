@@ -1815,7 +1815,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
 
 .gh-link:hover { color: var(--white); border-color: var(--white); }
 
-/* ---- 个人主页背景大图（圆角，仅 NanchenJiaJia 显示；头像叠在底边） ---- */
+/* ---- 个人主页背景大图（圆角，按成员切换图片：NanchenJiaJia / FENG；头像叠在底边） ---- */
 .gh-banner {
   position: relative;
   height: 300px;

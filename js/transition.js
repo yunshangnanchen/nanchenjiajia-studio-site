@@ -102,7 +102,7 @@
       modules: ['particles', 'ribbon', 'works', 'studio']
     },
     github: {
-      scripts: ['js/contours.js?v=2', 'js/github.js?v=24', 'js/github-anim.js?v=5'],
+      scripts: ['js/contours.js?v=2', 'js/github.js?v=25', 'js/github-anim.js?v=5'],
       modules: ['contours', 'github', 'githubAnim']
     },
     archive: {
