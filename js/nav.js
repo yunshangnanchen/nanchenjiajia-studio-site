@@ -49,7 +49,14 @@
 
   // 拉宽窗口回到宽屏时自动收起，避免留下一个不可见但占着状态的菜单
   var mq = window.matchMedia('(max-width: 720px)');
-  function onChange() { if (!mq.matches) close(); }
+  function onChange() {
+    if (!mq.matches) close();
+    // 跨断点这一两帧禁用菜单过渡：避免从横排切到抽屉时 .menu 从 opacity:1 淡出而闪一下
+    nav.classList.add('nav-switching');
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { nav.classList.remove('nav-switching'); });
+    });
+  }
   if (mq.addEventListener) mq.addEventListener('change', onChange);
   else if (mq.addListener) mq.addListener(onChange);
 

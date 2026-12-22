@@ -284,6 +284,12 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   align-items: center;
 }
 
+/* 窗口跨越 720px 断点切换成抽屉/横排时，先禁用过渡：
+   否则 .menu 会从宽屏的 opacity:1 开始做 0.24s 淡出，视觉上像抽屉闪了一下再关闭 */
+.navbar.nav-switching .menu {
+  transition: none !important;
+}
+
 /* 每个菜单项盒子高度固定 20px：选中态只加装饰，不改盒子尺寸，
    否则 flex 居中会把文字顶上去 1.5px，五个选项就参差不齐 */
 .menu a {
@@ -530,6 +536,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
 .hero {
   height: 200vh;
   height: 200svh;
+  height: 200dvh;
   position: relative;
 }
 
@@ -538,6 +545,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   top: 0;
   height: 100vh;
   height: 100svh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -551,6 +559,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   width: 100%;
   height: 100vh;
   height: 100svh;
+  height: 100dvh;
   overflow: hidden;
   will-change: height;
 }
@@ -585,24 +594,6 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   pointer-events: none;
   background:
     linear-gradient(to bottom, rgba(0, 0, 0, 0.36) 0%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 64%, rgba(0, 0, 0, 0.72) 100%);
-}
-@media (max-width: 900px), (orientation: portrait) {
-  .hero-vignette::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 78%;
-    height: 66%;
-    pointer-events: none;
-    opacity: 0;
-    background: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.97) 32%,
-                rgba(0, 0, 0, 0.48) 56%, rgba(0, 0, 0, 0) 100%);
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 62%, transparent 100%);
-    mask-image: linear-gradient(to top, #000 0%, #000 62%, transparent 100%);
-    transition: opacity 0.28s ease;
-  }
-  .hero-frame.is-crop-tight .hero-vignette::before { opacity: 1; }
 }
 
 .hero-caption {

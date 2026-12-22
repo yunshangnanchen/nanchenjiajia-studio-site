@@ -23,7 +23,7 @@
 
   var TRACK_ORDER = [
     'mirror', 'soda', 'h', 'rainbow', 'illumi', 'featherfall',
-    'entorevolution', 'blumepopo', 'timetolove', 'everlasting', 'yorushika', 'rakka'
+    'entorevolution', 'amenaiame', 'timetolove', 'everlasting', 'yorushika', 'rakka'
   ];
 
   var TRACKS = {
@@ -34,7 +34,7 @@
     illumi:         { key: 'illumi',         file: 'Illumi.mp3',            title: 'Illumi — 月代 彩' },
     featherfall:    { key: 'featherfall',    file: 'featherfall.mp3',       title: 'Featherfall — Aaron Cherof, Minecraft' },
     entorevolution: { key: 'entorevolution', file: 'entorevolution.mp3',    title: 'Entorevolution — Bernis' },
-    blumepopo:      { key: 'blumepopo',      file: 'blume-popo.mp3',        title: '彼方高さから躰放ったあなた — Blume popo' },
+    amenaiame:      { key: 'amenaiame',      file: 'wiredscape-amenaiame.mp3', title: '止まない雨はないから — Wiredscape' },
     timetolove:     { key: 'timetolove',     file: 'time-to-love.mp3',      title: 'Time To Love — October' },
     everlasting:    { key: 'everlasting',    file: 'everlasting-truth.mp3', title: 'Everlasting Truth -band ver- — re:plus' },
     yorushika:      { key: 'yorushika',      file: 'yorushika-mori.mp3',    title: '森の教会 — ヨルシカ' },

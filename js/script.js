@@ -252,10 +252,9 @@ const homeCleanups = [];
 
   const KEEP = 0;   // 可视区最终保留高度（vh）
   const HERO_RATIO = 2880 / 2160;           // 原画宽高比
-  const CROP_SAFE_X = 1100;                 // 原画左侧署名（YANO YUNA）的右边界，单位：原图像素
   let lastHeroKey = '';
 
-  // 视口高度以 sticky 容器（100svh）为准：手机浏览器地址栏收放时不会跳动，
+  // 视口高度以 sticky 容器（100dvh）为准：与浏览器实际可见高度一致，
   // 显示尺寸与滚动裁切动画共用同一基准
   function viewportH() {
     const h = sticky ? sticky.clientHeight : 0;
@@ -263,8 +262,8 @@ const homeCleanups = [];
   }
 
   // 把 picture 做成“整屏 cover 尺寸”的定尺图层：
-  // 竖屏时按整屏高度算出图片实际大小并水平偏移到署名右侧；
-  // 之后可视区（hero-frame）收窄只负责上下裁切，图片不再重新缩放，画面不漂移、署名也不会滑进来
+  // 任何分辨率下都严格水平居中 → 裁切左右对称，主体始终落在视口垂直中线上；
+  // 之后可视区（hero-frame）收窄只负责上下裁切，图片不再重新缩放，画面不漂移。
   function syncHeroCrop() {
     if (!heroImg || !frame || !picture) return;
     const vw = frame.clientWidth;
@@ -273,24 +272,12 @@ const homeCleanups = [];
     const scale = Math.max(vw / 2880, vh / 2160);
     const imgW  = 2880 * scale;
     const imgH  = 2160 * scale;
-    const slack = imgW - vw;                // 横向可裁切的余量
-    let left = 0;                           // picture 相对可视区左边缘的位置（px）
-    let cropTight = false;
-    if (slack > 0 && vh >= vw) {
-      const safe = CROP_SAFE_X * scale;     // 让开原画左侧署名所需的偏移
-      if (safe >= slack) {
-        left = -slack;
-        cropTight = true;                   // 余量不够时用一角柔和暗部接住原画署名
-      } else {
-        left = -safe;
-      }
-    }
-    const key = imgW.toFixed(1) + 'x' + imgH.toFixed(1) + '@' + left.toFixed(1) + (cropTight ? 'T' : '');
+    const left  = (vw - imgW) / 2;              // 始终水平居中（≤ 0）
+    const key = imgW.toFixed(1) + 'x' + imgH.toFixed(1) + '@' + left.toFixed(1);
     if (key !== lastHeroKey) {
       picture.style.width  = imgW.toFixed(2) + 'px';
       picture.style.height = imgH.toFixed(2) + 'px';
       picture.style.setProperty('--hero-x', left.toFixed(2) + 'px');
-      frame.classList.toggle('is-crop-tight', cropTight);
       lastHeroKey = key;
     }
   }
