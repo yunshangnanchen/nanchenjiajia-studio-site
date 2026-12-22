@@ -94,7 +94,7 @@
   /* 各页面按顺序需要的脚本与模块列表 */
   var PAGE_MANIFEST = {
     home: {
-      scripts: ['js/particles.js?v=11', 'js/script.js?v=75'],
+      scripts: ['js/particles.js?v=11', 'js/script.js?v=77'],
       modules: ['particles', 'home']
     },
     studio: {

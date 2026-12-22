@@ -253,27 +253,45 @@ const homeCleanups = [];
   const KEEP = 0;   // 可视区最终保留高度（vh）
   const HERO_RATIO = 2880 / 2160;           // 原画宽高比
   const CROP_SAFE_X = 1100;                 // 原画左侧署名（YANO YUNA）的右边界，单位：原图像素
-  let lastHeroPos = '';
+  let lastHeroKey = '';
 
-  // 竖屏 cover 裁切时，把可视窗口平滑推到署名右侧；桌面宽幅不动（保持完整画面）
+  // 视口高度以 sticky 容器（100svh）为准：手机浏览器地址栏收放时不会跳动，
+  // 显示尺寸与滚动裁切动画共用同一基准
+  function viewportH() {
+    const h = sticky ? sticky.clientHeight : 0;
+    return h || window.innerHeight || document.documentElement.clientHeight || 1;
+  }
+
+  // 把 picture 做成“整屏 cover 尺寸”的定尺图层：
+  // 竖屏时按整屏高度算出图片实际大小并水平偏移到署名右侧；
+  // 之后可视区（hero-frame）收窄只负责上下裁切，图片不再重新缩放，画面不漂移、署名也不会滑进来
   function syncHeroCrop() {
-    if (!heroImg || !frame) return;
-    const w = frame.clientWidth;
-    const h = frame.clientHeight;
-    if (!w || !h) return;
-    const slack = h * HERO_RATIO - w;       // 横向可裁切的余量
-    let pos = 50;
+    if (!heroImg || !frame || !picture) return;
+    const vw = frame.clientWidth;
+    const vh = viewportH();
+    if (!vw || !vh) return;
+    const scale = Math.max(vw / 2880, vh / 2160);
+    const imgW  = 2880 * scale;
+    const imgH  = 2160 * scale;
+    const slack = imgW - vw;                // 横向可裁切的余量
+    let left = 0;                           // picture 相对可视区左边缘的位置（px）
     let cropTight = false;
-    if (slack > 0 && h >= w) {
-      const safeOffset = CROP_SAFE_X * (h / 2160);
-      pos = Math.min(100, Math.max(50, safeOffset / slack * 100));
-      cropTight = safeOffset >= slack;        // 余量不够时用一角柔和暗部接住原画署名
+    if (slack > 0 && vh >= vw) {
+      const safe = CROP_SAFE_X * scale;     // 让开原画左侧署名所需的偏移
+      if (safe >= slack) {
+        left = -slack;
+        cropTight = true;                   // 余量不够时用一角柔和暗部接住原画署名
+      } else {
+        left = -safe;
+      }
     }
-    frame.classList.toggle('is-crop-tight', cropTight);
-    const next = pos.toFixed(2) + '% 50%';
-    if (next !== lastHeroPos) {
-      heroImg.style.objectPosition = next;
-      lastHeroPos = next;
+    const key = imgW.toFixed(1) + 'x' + imgH.toFixed(1) + '@' + left.toFixed(1) + (cropTight ? 'T' : '');
+    if (key !== lastHeroKey) {
+      picture.style.width  = imgW.toFixed(2) + 'px';
+      picture.style.height = imgH.toFixed(2) + 'px';
+      picture.style.setProperty('--hero-x', left.toFixed(2) + 'px');
+      frame.classList.toggle('is-crop-tight', cropTight);
+      lastHeroKey = key;
     }
   }
 
@@ -290,11 +308,13 @@ const homeCleanups = [];
   }
 
   function update() {
-    const raw = Math.min(Math.max(-sticky.getBoundingClientRect().top / window.innerHeight, 0), 1);
+    const vh = viewportH();
+    const raw = Math.min(Math.max(-sticky.getBoundingClientRect().top / vh, 0), 1);
     const eased = raw * raw * (3 - 2 * raw);   // smoothstep
     scrollEased = eased;
 
-    frame.style.height = (100 - (100 - KEEP) * eased) + 'vh';
+    // 用 px 驱动高度（基准 = 真实可见视口 100svh），避免移动端地址栏伸缩导致 vh 误差
+    frame.style.height = (vh * (1 - eased * (1 - KEEP / 100))).toFixed(2) + 'px';
     syncHeroCrop();
     applyHeroDepth();
 

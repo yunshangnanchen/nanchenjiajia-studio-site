@@ -529,6 +529,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
 /* hero 区域总高 200vh：前 100vh 是整屏图，之后随滚动上下裁切 */
 .hero {
   height: 200vh;
+  height: 200svh;
   position: relative;
 }
 
@@ -536,6 +537,7 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100svh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -548,17 +550,21 @@ html.is-intro, html.is-intro body { overflow: hidden; height: 100%; }
   position: relative;
   width: 100%;
   height: 100vh;
+  height: 100svh;
   overflow: hidden;
   will-change: height;
 }
 
-/* 图片容器（picture 只负责滚动景深，img 保留给 GSAP 入场，互不冲突） */
+/* 图片容器（picture 负责铺满整屏的定尺图层 + 滚动景深，img 保留给 GSAP 入场，互不冲突）
+   尺寸由 JS 按整屏 cover 固定成 px；可视区收窄时只裁切、不重新缩放，避免竖屏画面漂移/署名露出来 */
 .hero-frame > picture {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 50%;
   display: block;
   width: 100%;
   height: 100%;
+  translate: var(--hero-x, 0px) -50%;
   will-change: transform;
 }
 .hero-img {
