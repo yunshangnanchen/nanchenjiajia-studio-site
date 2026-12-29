@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T11:20:45.361Z",
+  "updatedAt": "2026-12-29T10:53:33.901Z",
   "members": {
     "yunshangnanchen": {
       "repos": {
@@ -21,7 +21,7 @@
           "lang": "Rust"
         }
       },
-      "total": 132
+      "total": 134
     },
     "zeionl84": {
       "repos": {
@@ -42,7 +42,7 @@
           "lang": "Vue"
         }
       },
-      "total": 85
+      "total": 91
     }
   }
 }
